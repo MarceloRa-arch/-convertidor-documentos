@@ -1,5 +1,5 @@
 streamlit
 pymupdf4llm
-pypandoc
+pypandoc_binary
 python-docx
 pyinstaller
