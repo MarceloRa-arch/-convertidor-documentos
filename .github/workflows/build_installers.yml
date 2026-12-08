@@ -33,6 +33,8 @@ jobs:
             --collect-all streamlit `
             --collect-all pymupdf4llm `
             --collect-all pypandoc `
+            --collect-all docx `
+            --collect-all lxml `
             --copy-metadata streamlit `
             lanzador.py
 
@@ -74,6 +76,8 @@ jobs:
             --collect-all streamlit \
             --collect-all pymupdf4llm \
             --collect-all pypandoc \
+            --collect-all docx \
+            --collect-all lxml \
             --copy-metadata streamlit \
             lanzador.py
 
