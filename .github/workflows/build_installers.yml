@@ -1,0 +1,94 @@
+name: Compilar Instaladores (Windows y macOS)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  # --- 1. INSTALADOR PARA WINDOWS (.exe) ---
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compilar con PyInstaller
+        run: |
+          pyinstaller --onedir --name ConvertidorDocumentos `
+            --add-data "convertidor.py;." `
+            --add-data "logo_uac.png;." `
+            --add-data "logo_sistemas.png;." `
+            --collect-all streamlit `
+            --collect-all pymupdf4llm `
+            --collect-all pypandoc `
+            --copy-metadata streamlit `
+            lanzador.py
+
+      - name: Crear Instalador .exe con Inno Setup
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" instalador.iss
+
+      - name: Subir instalador de Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-Windows-EXE
+          path: output_installer/Instalador_Convertidor_v1.0.exe
+
+  # --- 2. INSTALADOR PARA MACOS (.dmg) ---
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compilar .app con PyInstaller
+        run: |
+          pyinstaller --onedir --windowed --name ConvertidorDocumentos \
+            --add-data "convertidor.py:." \
+            --add-data "logo_uac.png:." \
+            --add-data "logo_sistemas.png:." \
+            --collect-all streamlit \
+            --collect-all pymupdf4llm \
+            --collect-all pypandoc \
+            --copy-metadata streamlit \
+            lanzador.py
+
+      - name: Empaquetar en .dmg
+        run: |
+          mkdir -p dmg_staging
+          cp -R "dist/ConvertidorDocumentos.app" dmg_staging/
+          ln -s /Applications dmg_staging/Applications
+          hdiutil create -volname "Convertidor de Documentos" \
+            -srcfolder dmg_staging \
+            -ov -format UDZO \
+            "Instalador_Convertidor_v1.0_macOS.dmg"
+
+      - name: Subir instalador de macOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-macOS-DMG
+          path: Instalador_Convertidor_v1.0_macOS.dmg
